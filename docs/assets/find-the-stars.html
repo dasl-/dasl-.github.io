@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stars">
+<meta name="theme-color" content="#fbf5e6">
+<!-- Keep this page out of search engines and AI crawlers, and don't leak its address to other sites -->
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate, noai, noimageai">
+<meta name="referrer" content="no-referrer">
+<title>Find the Stars</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{
+  --bg:#fbf5e6; --card:#fffdf7; --ink:#1d1a14; --muted:#655d50; --line:#e4d9c2;
+  --blue:#1f5fd1; --red:#e3121b; --gold:#ffc21a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
+button{font:inherit;color:inherit}
+
+/* ---------- Menu ---------- */
+#menu{max-width:680px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 16px 56px}
+h1{font-size:36px;line-height:1.1;margin:6px 0 8px}
+.lede{color:var(--muted);font-size:19px;line-height:1.45;margin:0 0 20px}
+.startrow{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 24px}
+.big{background:var(--blue);color:#fff;border:0;border-radius:16px;padding:16px 40px;
+  font-size:26px;font-weight:700;min-height:66px;cursor:pointer}
+.big:active{filter:brightness(.92)}
+.ghost{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 18px;
+  font-size:17px;min-height:50px;cursor:pointer}
+.ghost.small{font-size:15px;min-height:42px;padding:8px 14px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 20px;margin:0 0 18px}
+.card h2{font-size:21px;margin:0 0 14px}
+.set{margin:0 0 18px}
+.set .lbl{font-weight:700;font-size:17px;margin:0 0 8px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:9px 14px;
+  font-size:16px;min-height:46px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.help{color:var(--muted);font-size:15px;line-height:1.45;margin:8px 0 0}
+.empty{color:var(--muted);font-size:16px;line-height:1.45;margin:0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:700;vertical-align:bottom}
+.num{text-align:right}
+.tips ul{margin:0;padding-left:20px}
+.tips li{margin:0 0 10px;line-height:1.45;font-size:16px}
+
+/* ---------- Game ---------- */
+#game{position:fixed;inset:0;display:none;background:var(--bg);touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.playing #game{display:block}
+body.playing #menu{display:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#score{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  pointer-events:none;font-weight:700;font-size:24px;white-space:nowrap}
+#score .st{color:var(--gold);-webkit-text-stroke:1px #9a6a00}
+#menuBtn{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));
+  width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.75);padding:0;
+  display:grid;place-items:center;cursor:pointer;touch-action:none;color:var(--muted)}
+#menuBtn svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#menuBtn circle{fill:none;stroke-width:4}
+#menuBtn .track{stroke:var(--line)}
+#menuBtn .prog{stroke:var(--blue);stroke-dasharray:150.8;stroke-dashoffset:150.8;transition:stroke-dashoffset .15s}
+#menuBtn.holding .prog{stroke-dashoffset:0;transition:stroke-dashoffset .8s linear}
+#menuBtn span{font-size:24px;line-height:1}
+#holdTip{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 62px);right:max(10px,env(safe-area-inset-right));
+  background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:15px;color:var(--muted);
+  opacity:0;transition:opacity .2s;pointer-events:none}
+#holdTip.show{opacity:1}
+#msg{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 42px);left:50%;transform:translateX(-50%);
+  max-width:calc(100% - 150px);background:#fff;border:1px solid var(--line);border-radius:14px;
+  padding:8px 16px;font-size:20px;font-weight:700;line-height:1.3;text-align:center;
+  box-shadow:0 6px 24px rgba(0,0,0,.1);opacity:0;transition:opacity .25s;pointer-events:none}
+#msg.show{opacity:1}
+#msg.small{font-size:17px;font-weight:400}
+.cornerBtn{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));
+  background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 22px;min-height:62px;
+  font-size:21px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.cornerBtn.hide{visibility:hidden}
+#backBtn{display:none}
+#results{position:absolute;inset:0;display:none;place-items:center;background:rgba(251,245,230,.84);padding:16px;overflow:auto}
+#results.show{display:grid}
+#results .box{background:#fff;border-radius:24px;padding:26px 26px 22px;text-align:center;
+  box-shadow:0 12px 40px rgba(0,0,0,.14);width:min(100%,500px)}
+#results .trophy{font-size:52px;line-height:1}
+#results h2{font-size:30px;margin:8px 0 6px}
+#results .stat{font-size:22px;margin:0 0 14px}
+#results .details{font-size:16px;line-height:1.5;color:var(--muted);text-align:left;margin:0 0 18px;
+  border-top:1px solid var(--line);padding-top:12px}
+#results .details p{margin:0 0 6px}
+#results .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+</style>
+</head>
+<body>
+
+<main id="menu">
+  <h1>Find the Stars</h1>
+  <p class="lede">A searching game. Find and tap every yellow star. It builds the habit of starting at the left and sweeping across the whole screen.</p>
+  <div class="startrow">
+    <button class="big" id="startBtn" type="button">Start</button>
+    <button class="ghost" id="fsBtn" type="button" hidden>Full screen</button>
+  </div>
+
+  <section class="card">
+    <h2>Settings</h2>
+    <div id="settings"></div>
+    <button class="ghost small" id="resetBtn" type="button">Reset settings</button>
+  </section>
+
+  <section class="card">
+    <h2>Progress</h2>
+    <div id="history"></div>
+  </section>
+
+  <section class="card tips">
+    <h2>Tips</h2>
+    <ul>
+      <li>Teach the “lighthouse” habit: start at the red line on the left, then sweep across to the right, row by row, like reading a page. Say it together: “Start at the red line.”</li>
+      <li>Let the player press “I found them all” whenever they think they're done, even if stars are left. The game then helps find the rest, and the Progress table records how many were missed on each side. That number shrinking over the weeks is a clear sign of progress.</li>
+      <li>After a board, “Show search path” shows the order the stars were found. The goal is an orderly path from left to right. Starting on the right, jumping around, or skipping the left are common with left neglect. It's worth showing to a therapist.</li>
+      <li>Make it harder one step at a time: more stars, then more shapes, then shapes that are harder to tell apart, then smaller shapes. Later, turn off “Tap the red line to begin”.</li>
+      <li>Sit straight in front of the iPad and hold it sideways (landscape). Short, frequent sessions (5–10 minutes) work better than long ones.</li>
+      <li>During a game, hold the ☰ button in the top corner to come back here. A quick tap does nothing, so stray taps won't end the game.</li>
+      <li>To hide Safari's address bar: tap Share, then “Add to Home Screen”, and open the game from the new icon.</li>
+    </ul>
+  </section>
+</main>
+
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div id="score" aria-live="polite"></div>
+  <div id="msg" role="status"></div>
+  <button id="menuBtn" type="button" aria-label="Hold for menu">
+    <svg viewBox="0 0 54 54" aria-hidden="true"><circle class="track" cx="27" cy="27" r="24"/><circle class="prog" cx="27" cy="27" r="24"/></svg>
+    <span aria-hidden="true">☰</span>
+  </button>
+  <div id="holdTip">Keep holding for the menu</div>
+  <button id="doneBtn" class="cornerBtn" type="button">I found them all</button>
+  <button id="backBtn" class="cornerBtn" type="button">Back</button>
+  <div id="results"><div class="box" id="resBox"></div></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Storage ---------- */
+const NS = 'findStars.v1.';
+function load(k, d){ try{ const v = localStorage.getItem(NS + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(NS + k, JSON.stringify(v)); }catch(e){} }
+
+/* ---------- Settings ---------- */
+const DEFAULTS = { stars:10, others:'few', alike:'easy', size:'big', spread:'even',
+  anchor:true, anchorStart:true, hint:20, sound:true, leftChime:false };
+const S = Object.assign({}, DEFAULTS, load('settings', {}));
+
+const OPTIONS = [
+  { key:'stars', label:'Stars to find', opts:[[6,'6'],[10,'10'],[16,'16'],[24,'24']] },
+  { key:'others', label:'Other shapes mixed in', opts:[['none','None'],['few','A few'],['many','Lots']] },
+  { key:'alike', label:'How hard to tell apart', opts:[['easy','Easy: gray shapes'],['medium','Medium: colored shapes'],['hard','Hard: all yellow']],
+    showIf:() => S.others !== 'none',
+    help:() => S.alike === 'hard' ? 'The other shapes are the same yellow as the stars, so only their shape is different.' : '' },
+  { key:'size', label:'Size of shapes', opts:[['big','Big'],['medium','Medium'],['small','Small']] },
+  { key:'spread', label:'Where the stars are', opts:[['even','Spread evenly'],['left','More on the left']],
+    help:() => S.spread === 'left' ? 'About two thirds of the stars are on the left half, for extra practice there.' : 'Half the stars are on the left half of the screen, half on the right.' },
+  { key:'anchor', label:'Red line down the left edge', opts:[[true,'On'],[false,'Off']],
+    help:'The red line marks where the left side of the screen ends: the place to start each search.' },
+  { key:'anchorStart', label:'Tap the red line to begin', opts:[[true,'On'],[false,'Off']],
+    showIf:() => S.anchor,
+    help:'The stars appear only after the red line is tapped, so every search starts at the left.' },
+  { key:'hint', label:'Help when no star is found for', opts:[[0,'No help'],[10,'10 seconds'],[20,'20 seconds'],[30,'30 seconds']],
+    help:'First the red line flashes and a message says to look left. If that isn\u2019t enough, the stars still hidden start to glow.' },
+  { key:'sound', label:'Sounds', opts:[[true,'On'],[false,'Off']] },
+  { key:'leftChime', label:'Reminder chime plays from', opts:[[false,'Both sides'],[true,'Left side only']],
+    showIf:() => S.sound,
+    help:'With headphones, \u201cLeft side only\u201d plays the reminder chime in the left ear, to pull attention to the left.' },
+];
+for (const o of OPTIONS) if (!o.opts.some(([v]) => v === S[o.key])) S[o.key] = DEFAULTS[o.key];
+
+const $ = (s) => document.querySelector(s);
+
+function renderSettings(){
+  const box = $('#settings');
+  box.innerHTML = '';
+  for (const o of OPTIONS){
+    if (o.showIf && !o.showIf()) continue;
+    const wrap = document.createElement('div'); wrap.className = 'set';
+    const lbl = document.createElement('div'); lbl.className = 'lbl'; lbl.textContent = o.label;
+    const seg = document.createElement('div'); seg.className = 'seg';
+    seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', o.label);
+    for (const [v, t] of o.opts){
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = t;
+      b.setAttribute('aria-pressed', String(S[o.key] === v));
+      b.addEventListener('click', () => { S[o.key] = v; save('settings', S); renderSettings(); });
+      seg.appendChild(b);
+    }
+    wrap.append(lbl, seg);
+    const h = typeof o.help === 'function' ? o.help() : o.help;
+    if (h){ const p = document.createElement('p'); p.className = 'help'; p.textContent = h; wrap.appendChild(p); }
+    box.appendChild(wrap);
+  }
+}
+$('#resetBtn').addEventListener('click', () => { Object.assign(S, DEFAULTS); save('settings', S); renderSettings(); });
+
+/* ---------- Progress history ---------- */
+function fmtTime(sec){
+  sec = Math.round(sec);
+  if (sec < 60) return sec + ' s';
+  return Math.floor(sec / 60) + ' min ' + String(sec % 60).padStart(2, '0') + ' s';
+}
+function boardLabel(r){
+  if (r.others === 'none') return r.stars + ' stars';
+  return `${r.stars} stars, ${r.others === 'few' ? 'a few' : 'lots of'} ${({ easy:'gray', medium:'colored', hard:'yellow' })[r.alike]} shapes`;
+}
+function renderHistory(){
+  const box = $('#history');
+  const h = load('history', []);
+  if (!h.length){
+    box.innerHTML = '<p class="empty">No boards yet. Each finished board is listed here. Watch for fewer stars missed on the left, and for left-side stars being found as quickly as right-side ones.</p>';
+    return;
+  }
+  const rows = h.slice(-15).reverse().map((r) => {
+    const d = new Date(r.d).toLocaleString(undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+    const missed = r.missL == null ? '—' : `${r.missL} / ${r.missR}`;
+    const ft = r.avgL == null || r.avgR == null ? '—' : `${Math.round(r.avgL)} s / ${Math.round(r.avgR)} s`;
+    return `<tr><td>${d}</td><td>${boardLabel(r)}</td><td class="num">${fmtTime(r.time)}</td><td class="num">${missed}</td><td class="num">${ft}</td><td class="num">${r.hints}</td></tr>`;
+  }).join('');
+  box.innerHTML = `<div class="tablewrap"><table><thead><tr><th>When</th><th>Board</th><th class="num">Time</th>
+    <th class="num">Missed at “done”<br>left / right</th><th class="num">Avg time to find<br>left / right</th><th class="num">Hints</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="help">“Missed at done”: stars still hidden the first time “I found them all” was pressed (— means it was never pressed early).</p>
+    <button class="ghost small" id="clearHist" type="button">Clear history</button>`;
+  $('#clearHist').addEventListener('click', () => {
+    if (confirm('Clear all saved game history?')){ save('history', []); renderHistory(); }
+  });
+}
+
+/* ---------- Sound ---------- */
+let AC = null;
+function audio(){
+  if (!S.sound) return null;
+  if (!AC){
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    try{ AC = new C(); }catch(e){ return null; }
+  }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(freq, t0, dur, type, gain, pan){
+  const ac = audio(); if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g);
+  let out = g;
+  if (pan && ac.createStereoPanner){ const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
+  out.connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+const now0 = () => (AC ? AC.currentTime + 0.02 : 0);
+function chime(){ if (!audio()) return; const t = now0(), pan = S.leftChime ? -1 : 0; tone(1318.5, t, 0.9, 'sine', 0.2, pan); tone(1760, t + 0.16, 1.1, 'sine', 0.16, pan); }
+const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1567.98, 1760];
+function ding(n, x){ if (!audio()) return; const t = now0(), f = SCALE[(n - 1) % SCALE.length], pan = clamp(x / W * 2 - 1, -1, 1) * 0.6; tone(f, t, 0.45, 'triangle', 0.22, pan); tone(f * 2, t, 0.25, 'sine', 0.05, pan); }
+function boop(){ if (!audio()) return; tone(196, now0(), 0.14, 'sine', 0.09, 0); }
+function go(){ if (!audio()) return; const t = now0(); tone(659.25, t, 0.25, 'triangle', 0.16, 0); tone(987.77, t + 0.1, 0.35, 'triangle', 0.16, 0); }
+function yay(){ if (!audio()) return; const t = now0(); [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, t + i * 0.09, 0.45, 'triangle', 0.2, 0)); }
+function unlockAudio(){ const ac = audio(); if (ac) tone(440, ac.currentTime, 0.02, 'sine', 0.0002, 0); }
+
+/* ---------- Screen helpers ---------- */
+let wakeLock = null;
+async function wake(on){
+  try{
+    if (on && 'wakeLock' in navigator && !wakeLock){
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && G) wake(true); });
+
+const root = document.documentElement, fsBtn = $('#fsBtn');
+if (root.requestFullscreen || root.webkitRequestFullscreen){
+  fsBtn.hidden = false;
+  fsBtn.addEventListener('click', () => {
+    const on = document.fullscreenElement || document.webkitFullscreenElement;
+    try{
+      if (on) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+    }catch(e){}
+  });
+}
+
+/* ---------- Game ---------- */
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const HUD = 124;               // room at the top for the score and messages, so they never cover a shape
+const STAR_FILL = '#ffc21a';
+const KINDS = { easy:['circle','square','triangle','diamond','heart','plus'],
+                medium:['circle','square','triangle','diamond','heart','plus'],
+                hard:['pentagon','flower','circle','diamond','plus','hexagon','triangle'] };
+const COLORS = { easy:['#c4bdb0','#b3ac9e','#cfc9bc'],
+                 medium:['#3b82f6','#16a34a','#9333ea','#f97316','#ef4444','#ffc21a','#0ea5e9'],
+                 hard:[STAR_FILL] };
+let W = 0, H = 0, G = null, running = false, msgTimer = null;
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const easeOutBack = (t) => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const U = () => Math.min(W, H);
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function itemSize(){ return Math.max(34, U() * ({ big:0.085, medium:0.066, small:0.05 })[S.size]); }
+function playArea(){ const x = S.anchor ? 48 : 22; return { x, y:HUD, w:W - x - 22, h:H - HUD - 20 }; }
+function pos(it){ const A = playArea(); return { x:A.x + it.fx * A.w, y:A.y + it.fy * A.h }; }
+
+function resize(){
+  W = window.innerWidth; H = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+
+function makeBoard(){
+  const s = itemSize(), A = playArea();
+  const br = $('#doneBtn').getBoundingClientRect();
+  const exX = br.left - s * 0.55, exY = br.top - s * 0.55;
+  let nStars = S.stars;
+  let nD = S.others === 'none' ? 0 : Math.round(S.stars * (S.others === 'few' ? 1.2 : 2.6));
+  let cell = s * 1.75, cells = [], cols = 0, rows = 0;
+  for (let k = 0; k < 40; k++){
+    cols = Math.max(2, Math.floor(A.w / cell)); rows = Math.max(2, Math.floor(A.h / cell));
+    const cw = A.w / cols, ch = A.h / rows;
+    cells = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++){
+      const x = A.x + (c + 0.5) * cw, y = A.y + (r + 0.5) * ch;
+      if (x + cw / 2 > exX && y + ch / 2 > exY) continue;       // keep clear of the "I found them all" button
+      cells.push({ c, x, y, cw, ch });
+    }
+    if (cells.length >= (nStars + nD) * 1.1 || cell <= s * 1.2) break;
+    cell *= 0.95;
+  }
+  if (cells.length < nStars) nStars = cells.length;
+  if (cells.length < nStars + nD) nD = cells.length - nStars;
+
+  // Split the columns into 4 vertical strips so stars are spread across the whole width.
+  const strips = [[], [], [], []];
+  for (const cl of shuffle(cells)) strips[Math.min(3, Math.floor(cl.c * 4 / cols))].push(cl);
+  const w = S.spread === 'left' ? [0.34, 0.30, 0.21, 0.15] : [0.25, 0.25, 0.25, 0.25];
+  const alloc = w.map((x) => Math.floor(x * nStars));
+  let rem = nStars - alloc.reduce((a, b) => a + b, 0);
+  const remOrder = S.spread === 'left' ? [0, 1, 2, 3] : (Math.random() < 0.5 ? [0, 3, 1, 2] : [1, 2, 0, 3]);
+  for (let i = 0; rem > 0; i = (i + 1) % 4){ alloc[remOrder[i]]++; rem--; }
+  for (let i = 0; i < 4; i++){
+    let over = alloc[i] - strips[i].length;
+    if (over <= 0) continue;
+    alloc[i] -= over;
+    for (const j of [i + 1, i - 1, i + 2, i - 2, i + 3, i - 3]){
+      if (j < 0 || j > 3) continue;
+      const mv = Math.min(strips[j].length - alloc[j], over);
+      if (mv > 0){ alloc[j] += mv; over -= mv; }
+      if (!over) break;
+    }
+  }
+  const kinds = KINDS[S.alike], colors = COLORS[S.alike];
+  const mk = (cl, star) => {
+    const x = cl.x + (Math.random() - 0.5) * Math.max(0, cl.cw - s * 1.15);
+    const y = cl.y + (Math.random() - 0.5) * Math.max(0, cl.ch - s * 1.15);
+    const kind = star ? 'star' : pick(kinds);
+    const rot = star ? (Math.random() - 0.5) * 0.5 : kind === 'heart' ? (Math.random() - 0.5) * 0.6 : Math.random() * Math.PI * 2;
+    return { star, kind, color:star ? STAR_FILL : pick(colors), rot, fx:(x - A.x) / A.w, fy:(y - A.y) / A.h,
+             found:false, foundT:0, shakeT:-1e9, order:0 };
+  };
+  const items = [];
+  strips.forEach((st, i) => { for (const cl of st.splice(0, alloc[i])) items.push(mk(cl, true)); });
+  for (const cl of shuffle(strips.flat()).slice(0, nD)) items.push(mk(cl, false));
+  return shuffle(items);
+}
+
+function updateScore(){
+  $('#score').innerHTML = `<span class="st">★</span> ${G.found} of ${G.total}`;
+}
+function showMsg(text, ms, small){
+  const m = $('#msg');
+  m.textContent = text; m.classList.toggle('small', !!small); m.classList.add('show');
+  clearTimeout(msgTimer);
+  if (ms) msgTimer = setTimeout(() => m.classList.remove('show'), ms);
+}
+function hideMsg(){ clearTimeout(msgTimer); $('#msg').classList.remove('show'); }
+
+function newBoard(){
+  const now = performance.now();
+  $('#results').classList.remove('show');
+  $('#backBtn').style.display = 'none';
+  $('#doneBtn').style.display = '';
+  hideMsg();
+  G = { items:makeBoard(), phase:'wait', t0:now, revealT0:0, startT:0, endT:0, finishAt:0,
+        found:0, total:0, lastFoundT:now, hintLevel:0, hints:0, wrong:0, donePresses:0, doneEarly:null,
+        log:[], parts:[], anchorT0:0, anchorUntil:0, glowT0:0, glowUntil:0, waitCueT:now, saved:false };
+  G.total = G.items.filter((i) => i.star).length;
+  updateScore();
+  if (S.anchor && S.anchorStart){
+    $('#doneBtn').classList.add('hide');
+    chime();
+  } else begin(now);
+}
+
+function begin(now){
+  G.phase = 'play'; G.revealT0 = now; G.startT = now; G.lastFoundT = now;
+  $('#doneBtn').classList.remove('hide');
+  go();
+}
+
+function anchorCue(now, ms){
+  if (now >= G.anchorUntil) G.anchorT0 = now;
+  G.anchorUntil = Math.max(G.anchorUntil, now + ms);
+}
+function glow(now, ms){
+  if (now >= G.glowUntil) G.glowT0 = now;
+  G.glowUntil = Math.max(G.glowUntil, now + ms);
+}
+
+function hint(now){
+  G.hints++; G.hintLevel++; G.lastFoundT = now;
+  if (G.hintLevel === 1){ anchorCue(now, 3200); showMsg('\u2190 Look all the way to the left', 3600); }
+  else { anchorCue(now, 2000); glow(now, 5500); showMsg('Look for the glowing stars', 3600); }
+  chime();
+}
+
+function foundStar(it, now){
+  it.found = true; it.foundT = now; G.found++; it.order = G.found;
+  G.log.push({ i:G.items.indexOf(it), t:(now - G.startT) / 1000, left:it.fx < 0.5 });
+  const p = pos(it), s = itemSize();
+  ding(G.found, p.x);
+  for (let k = 0; k < 10; k++){
+    const a = k / 10 * Math.PI * 2 + Math.random() * 0.4, sp = U() * (0.25 + Math.random() * 0.2);
+    G.parts.push({ x:p.x, y:p.y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, life:0.55, size:s * 0.1 });
+  }
+  G.lastFoundT = now; G.hintLevel = 0;
+  updateScore();
+  if (G.found >= G.total){ G.endT = now; G.finishAt = now + 900; $('#doneBtn').classList.add('hide'); hideMsg(); }
+}
+
+function pressedDone(){
+  if (!G || G.phase !== 'play' || G.finishAt) return;
+  const now = performance.now();
+  const rem = G.items.filter((i) => i.star && !i.found);
+  if (!rem.length) return;
+  G.donePresses++;
+  if (!G.doneEarly) G.doneEarly = { L:rem.filter((i) => i.fx < 0.5).length, R:rem.filter((i) => i.fx >= 0.5).length,
+                                     idx:rem.map((i) => G.items.indexOf(i)) };
+  showMsg(`Not yet! ${rem.length} more to find. \u2190 Start at the red line.`, 4500);
+  anchorCue(now, 3200);
+  if (G.donePresses >= 2) glow(now, 5500);
+  G.lastFoundT = now;
+  chime();
+}
+$('#doneBtn').addEventListener('click', pressedDone);
+
+function stats(){
+  const L = G.log.filter((e) => e.left).map((e) => e.t), R = G.log.filter((e) => !e.left).map((e) => e.t);
+  const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  return { time:(G.endT - G.startT) / 1000, avgL:avg(L), avgR:avg(R) };
+}
+
+function finish(){
+  G.phase = 'done';
+  const st = stats();
+  saveHistory(st);
+  const lines = [];
+  if (G.doneEarly){
+    const n = G.doneEarly.L + G.doneEarly.R;
+    lines.push(`When \u201cI found them all\u201d was first pressed, ${n} ${n === 1 ? 'star was' : 'stars were'} still hidden: <b>${G.doneEarly.L} on the left</b>, ${G.doneEarly.R} on the right.`);
+  }
+  if (st.avgL != null && st.avgR != null)
+    lines.push(`Left-side stars were found after <b>${Math.round(st.avgL)} s</b> on average; right-side stars after <b>${Math.round(st.avgR)} s</b>.`);
+  lines.push(`Hints: ${G.hints}. Taps on other shapes: ${G.wrong}.`);
+  $('#resBox').innerHTML = `<div class="trophy" aria-hidden="true">⭐</div>
+    <h2>All ${G.total} stars found!</h2>
+    <p class="stat">Time: ${fmtTime(st.time).replace(' s', ' seconds')}</p>
+    <div class="details">${lines.map((l) => `<p>${l}</p>`).join('')}</div>
+    <div class="row"><button class="big" id="nextBtn" type="button">Next board</button></div>
+    <div class="row"><button class="ghost" id="pathBtn" type="button">Show search path</button>
+      <button class="ghost" id="resMenuBtn" type="button">Menu</button></div>`;
+  $('#nextBtn').addEventListener('click', () => { unlockAudio(); newBoard(); });
+  $('#pathBtn').addEventListener('click', showPath);
+  $('#resMenuBtn').addEventListener('click', toMenu);
+  $('#results').classList.add('show');
+  $('#doneBtn').style.display = 'none';
+  yay();
+}
+
+function showPath(){
+  G.phase = 'review';
+  $('#results').classList.remove('show');
+  $('#backBtn').style.display = 'block';
+  showMsg('Numbers and the blue line show the order the stars were found.' +
+    (G.doneEarly ? ' Orange rings: stars still hidden when \u201cI found them all\u201d was first pressed.' : ''), 0, true);
+}
+$('#backBtn').addEventListener('click', () => {
+  G.phase = 'done'; hideMsg();
+  $('#backBtn').style.display = 'none';
+  $('#results').classList.add('show');
+});
+
+function saveHistory(st){
+  if (!G || G.saved) return;
+  G.saved = true;
+  const h = load('history', []);
+  h.push({ d:Date.now(), stars:G.total, others:S.others, alike:S.alike, time:Math.round(st.time * 10) / 10,
+           missL:G.doneEarly ? G.doneEarly.L : null, missR:G.doneEarly ? G.doneEarly.R : null,
+           avgL:st.avgL, avgR:st.avgR, hints:G.hints, wrong:G.wrong });
+  while (h.length > 300) h.shift();
+  save('history', h);
+}
+
+/* ---------- Update ---------- */
+function update(now, dt){
+  if (G.phase === 'wait'){
+    if (S.hint > 0 && now - G.waitCueT > Math.max(8, S.hint) * 1000){ G.waitCueT = now; chime(); }
+  } else if (G.phase === 'play'){
+    if (G.finishAt){ if (now >= G.finishAt) finish(); }
+    else if (S.hint > 0 && now - G.lastFoundT > S.hint * 1000 && now > G.anchorUntil && now > G.glowUntil) hint(now);
+  }
+  G.parts = G.parts.filter((p) => (p.life -= dt) > 0);
+  for (const p of G.parts){ p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; }
+}
+
+/* ---------- Drawing ---------- */
+function pathShape(kind, s){
+  const r = s / 2;
+  ctx.beginPath();
+  switch (kind){
+    case 'star':
+      for (let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.48 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      break;
+    case 'circle': ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2); break;
+    case 'square':
+      if (ctx.roundRect) ctx.roundRect(-r * 0.72, -r * 0.72, r * 1.44, r * 1.44, r * 0.14); else ctx.rect(-r * 0.72, -r * 0.72, r * 1.44, r * 1.44);
+      break;
+    case 'triangle': ctx.moveTo(0, -r * 0.92); ctx.lineTo(r * 0.92, r * 0.68); ctx.lineTo(-r * 0.92, r * 0.68); break;
+    case 'diamond': ctx.moveTo(0, -r); ctx.lineTo(r * 0.68, 0); ctx.lineTo(0, r); ctx.lineTo(-r * 0.68, 0); break;
+    case 'heart':
+      ctx.moveTo(0, r * 0.85);
+      ctx.bezierCurveTo(-r * 1.15, r * 0.1, -r * 0.75, -r * 0.9, 0, -r * 0.38);
+      ctx.bezierCurveTo(r * 0.75, -r * 0.9, r * 1.15, r * 0.1, 0, r * 0.85);
+      break;
+    case 'plus': {
+      const a = r * 0.3, b = r * 0.88;
+      [[-a,-b],[a,-b],[a,-a],[b,-a],[b,a],[a,a],[a,b],[-a,b],[-a,a],[-b,a],[-b,-a],[-a,-a]].forEach(([x, y]) => ctx.lineTo(x, y));
+      break; }
+    case 'pentagon':
+      for (let i = 0; i < 5; i++){ const a = -Math.PI / 2 + i * Math.PI * 2 / 5; ctx.lineTo(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9); }
+      break;
+    case 'hexagon':
+      for (let i = 0; i < 6; i++){ const a = i * Math.PI / 3; ctx.lineTo(Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86); }
+      break;
+    case 'flower':
+      for (let i = 0; i < 5; i++){
+        const a = -Math.PI / 2 + i * Math.PI * 2 / 5, cx = Math.cos(a) * r * 0.5, cy = Math.sin(a) * r * 0.5;
+        ctx.moveTo(cx + r * 0.4, cy); ctx.arc(cx, cy, r * 0.4, 0, Math.PI * 2);
+      }
+      break;
+  }
+  ctx.closePath();
+}
+
+function drawItem(it, x, y, s, now, alpha){
+  let sc = 0.6 + 0.4 * easeOutBack(alpha);
+  if (it.found){ const k = (now - it.foundT) / 320; if (k < 1) sc *= 1 + 0.35 * Math.sin(k * Math.PI); }
+  const sk = (now - it.shakeT) / 420;
+  const ox = sk >= 0 && sk < 1 ? Math.sin(sk * Math.PI * 6) * s * 0.12 * (1 - sk) : 0;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x + ox, y); ctx.scale(sc, sc); ctx.rotate(it.rot);
+  pathShape(it.kind, s);
+  ctx.fillStyle = it.star && it.found ? '#ece4c4' : it.color;
+  ctx.strokeStyle = it.star && it.found ? '#c4b88f' : 'rgba(0,0,0,0.3)';
+  ctx.lineWidth = Math.max(2, s * 0.055); ctx.lineJoin = 'round';
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+  if (it.star && it.found){
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.translate(x + ox, y); ctx.scale(sc, sc);
+    ctx.strokeStyle = '#16a34a'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, s * 0.075);
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.62, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = Math.max(4, s * 0.11);
+    ctx.beginPath(); ctx.moveTo(-s * 0.22, s * 0.02); ctx.lineTo(-s * 0.06, s * 0.18); ctx.lineTo(s * 0.25, -s * 0.17); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawAnchor(now){
+  const waiting = G.phase === 'wait', cue = now < G.anchorUntil;
+  if (!S.anchor && !cue) return;
+  let w = 9, glowA = 0;
+  if (waiting){ const p = 0.5 - 0.5 * Math.cos((now - G.t0) / 1000 * Math.PI * 2 * 1.1); w = 18 + 8 * p; glowA = 0.3 + 0.45 * p; }
+  else if (cue){ const p = 0.5 - 0.5 * Math.cos((now - G.anchorT0) / 1000 * Math.PI * 2 * 1.3); w = 9 + 12 * p; glowA = 0.2 + 0.5 * p; }
+  if (glowA){
+    const grd = ctx.createLinearGradient(0, 0, 150, 0);
+    grd.addColorStop(0, `rgba(227,18,27,${glowA})`); grd.addColorStop(1, 'rgba(227,18,27,0)');
+    ctx.fillStyle = grd; ctx.fillRect(0, 0, 150, H);
+  }
+  ctx.fillStyle = '#e3121b'; ctx.fillRect(6, 0, w, H);
+}
+
+function drawWaitPrompt(now){
+  const fs = Math.round(clamp(U() * 0.05, 24, 42));
+  const txt = 'Tap the red line to begin';
+  ctx.font = `700 ${fs}px "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(txt).width, cx = W / 2 + 30, cy = H / 2;
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(cx - tw / 2 - 22, cy - fs, tw + 44, fs * 2, 16); else ctx.rect(cx - tw / 2 - 22, cy - fs, tw + 44, fs * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1d1a14'; ctx.fillText(txt, cx, cy + 1);
+  // chevrons sliding from the message to the red line
+  const x0 = cx - tw / 2 - 40, x1 = 50, span = x0 - x1;
+  if (span > 60){
+    ctx.strokeStyle = '#e3121b'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let i = 0; i < 4; i++){
+      const k = ((now / 1400) + i / 4) % 1, x = x0 - span * k;
+      ctx.globalAlpha = Math.min(1, k * 4, (1 - k) * 4) * 0.85;
+      ctx.beginPath(); ctx.moveTo(x + 16, cy - 20); ctx.lineTo(x, cy); ctx.lineTo(x + 16, cy + 20); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawPath(s){
+  const pts = G.log.map((e) => pos(G.items[e.i]));
+  if (pts.length > 1){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(31,95,209,0.6)'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
+    ctx.fillStyle = 'rgba(31,95,209,0.8)';
+    for (let i = 1; i < pts.length; i++){
+      const a = pts[i - 1], b = pts[i], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, ang = Math.atan2(b.y - a.y, b.x - a.x);
+      ctx.beginPath(); ctx.moveTo(mx + Math.cos(ang) * 9, my + Math.sin(ang) * 9);
+      ctx.lineTo(mx + Math.cos(ang + 2.5) * 9, my + Math.sin(ang + 2.5) * 9);
+      ctx.lineTo(mx + Math.cos(ang - 2.5) * 9, my + Math.sin(ang - 2.5) * 9); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  if (G.doneEarly){
+    ctx.save(); ctx.strokeStyle = '#f97316'; ctx.lineWidth = 5; ctx.setLineDash([10, 7]);
+    for (const i of G.doneEarly.idx){ const p = pos(G.items[i]); ctx.beginPath(); ctx.arc(p.x, p.y, s * 0.8, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore();
+  }
+  const br = Math.max(12, s * 0.22);
+  ctx.font = `700 ${Math.round(br * 1.15)}px "Atkinson Hyperlegible", system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  G.log.forEach((e, n) => {
+    const p = pos(G.items[e.i]), bx = p.x + s * 0.45, by = p.y - s * 0.45;
+    ctx.fillStyle = n === 0 ? '#16a34a' : '#1f5fd1';
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(String(n + 1), bx, by + 1);
+  });
+}
+
+function draw(now){
+  ctx.clearRect(0, 0, W, H);
+  drawAnchor(now);
+  if (G.phase === 'wait'){ drawWaitPrompt(now); return; }
+  const s = itemSize(), A = playArea();
+  const glowing = now < G.glowUntil && G.phase === 'play';
+  const gp = glowing ? 0.5 - 0.5 * Math.cos((now - G.glowT0) / 1000 * Math.PI * 2 * 1.2) : 0;
+  const reveal = G.phase === 'play' ? now - G.revealT0 : 1e9;
+  for (const it of G.items){
+    const p = pos(it);
+    const alpha = clamp((reveal - (p.x - A.x) / A.w * 800) / 220, 0, 1);
+    if (alpha <= 0) continue;
+    if (glowing && it.star && !it.found){
+      const R = s * 1.15, grd = ctx.createRadialGradient(p.x, p.y, s * 0.2, p.x, p.y, R);
+      grd.addColorStop(0, `rgba(255,200,0,${0.35 + 0.4 * gp})`); grd.addColorStop(1, 'rgba(255,200,0,0)');
+      ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(249,115,22,${0.5 + 0.4 * gp})`; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(p.x, p.y, s * (0.7 + 0.15 * gp), 0, Math.PI * 2); ctx.stroke();
+    }
+    drawItem(it, p.x, p.y, s, now, alpha);
+  }
+  for (const q of G.parts){
+    ctx.fillStyle = `rgba(255,194,26,${clamp(q.life / 0.55, 0, 1)})`;
+    ctx.beginPath(); ctx.arc(q.x, q.y, q.size * clamp(q.life / 0.55, 0.3, 1), 0, Math.PI * 2); ctx.fill();
+  }
+  if (G.phase === 'review') drawPath(s);
+}
+
+let lastT = 0;
+function loop(){
+  if (!running) return;
+  requestAnimationFrame(loop);
+  const now = performance.now(), dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
+  lastT = now;
+  if (!G) return;
+  update(now, dt);
+  draw(now);
+}
+
+/* ---------- Touch ---------- */
+function pt(e){ const r = cv.getBoundingClientRect(); return { x:e.clientX - r.left, y:e.clientY - r.top }; }
+cv.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (!G) return;
+  const p = pt(e), now = performance.now();
+  if (G.phase === 'wait'){
+    if (p.x < 110) begin(now);
+    else if (now - G.waitCueT > 1500){ G.waitCueT = now; chime(); }
+    return;
+  }
+  if (G.phase !== 'play' || G.finishAt) return;
+  const s = itemSize(), A = playArea(), reveal = now - G.revealT0;
+  let best = null, bd = 1e9;
+  for (const it of G.items){
+    const q = pos(it);
+    if (reveal - (q.x - A.x) / A.w * 800 < 120) continue;    // not shown yet
+    const d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d < bd){ bd = d; best = it; }
+  }
+  if (!best || bd > s * 0.72) return;
+  if (best.star){ if (!best.found) foundStar(best, now); }
+  else { best.shakeT = now; G.wrong++; boop(); }
+});
+cv.addEventListener('touchstart', (e) => e.preventDefault(), { passive:false });
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+/* ---------- Menu button: hold to open ---------- */
+const mb = $('#menuBtn'), tip = $('#holdTip');
+let holdTimer = null, tipTimer = null;
+mb.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  mb.classList.add('holding');
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => { holdTimer = null; mb.classList.remove('holding'); toMenu(); }, 800);
+});
+function cancelHold(){
+  if (!holdTimer) return;
+  clearTimeout(holdTimer); holdTimer = null; mb.classList.remove('holding');
+  tip.classList.add('show'); clearTimeout(tipTimer); tipTimer = setTimeout(() => tip.classList.remove('show'), 1600);
+}
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => mb.addEventListener(ev, cancelHold));
+mb.addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* ---------- Screens ---------- */
+function startGame(){
+  unlockAudio();
+  document.body.classList.add('playing');
+  resize();
+  newBoard();
+  wake(true);
+  if (!running){ running = true; lastT = 0; requestAnimationFrame(loop); }
+}
+function toMenu(){
+  G = null; running = false;
+  hideMsg();
+  $('#results').classList.remove('show');
+  document.body.classList.remove('playing');
+  wake(false);
+  renderSettings(); renderHistory();
+}
+$('#startBtn').addEventListener('click', startGame);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && G) toMenu(); });
+
+renderSettings();
+renderHistory();
+})();
+</script>
+</body>
+</html>

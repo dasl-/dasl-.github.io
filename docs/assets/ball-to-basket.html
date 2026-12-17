@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ball Game">
+<meta name="theme-color" content="#fbf5e6">
+<!-- Keep this page out of search engines and AI crawlers, and don't leak its address to other sites -->
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate, noai, noimageai">
+<meta name="referrer" content="no-referrer">
+<title>Ball to Basket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{
+  --bg:#fbf5e6; --card:#fffdf7; --ink:#1d1a14; --muted:#655d50; --line:#e4d9c2;
+  --blue:#1f5fd1; --red:#e3121b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body.playing{overflow:hidden;position:fixed;inset:0;overscroll-behavior:none}
+button{font:inherit;color:inherit}
+
+/* ---------- Menu ---------- */
+#menu{max-width:680px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 16px 56px}
+h1{font-size:36px;line-height:1.1;margin:6px 0 8px}
+.lede{color:var(--muted);font-size:19px;line-height:1.45;margin:0 0 20px}
+.startrow{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 24px}
+.big{background:var(--blue);color:#fff;border:0;border-radius:16px;padding:16px 40px;
+  font-size:26px;font-weight:700;min-height:66px;cursor:pointer}
+.big:active{filter:brightness(.92)}
+.ghost{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 18px;
+  font-size:17px;min-height:50px;cursor:pointer}
+.ghost.small{font-size:15px;min-height:42px;padding:8px 14px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 20px;margin:0 0 18px}
+.card h2{font-size:21px;margin:0 0 14px}
+.set{margin:0 0 18px}
+.set .lbl{font-weight:700;font-size:17px;margin:0 0 8px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:9px 14px;
+  font-size:16px;min-height:46px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.help{color:var(--muted);font-size:15px;line-height:1.45;margin:8px 0 0}
+.empty{color:var(--muted);font-size:16px;line-height:1.45;margin:0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:700}
+.num{text-align:right}
+.tips ul{margin:0;padding-left:20px}
+.tips li{margin:0 0 10px;line-height:1.45;font-size:16px}
+
+/* ---------- Game ---------- */
+#game{position:fixed;inset:0;display:none;background:var(--bg);touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.playing #game{display:block}
+body.playing #menu{display:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#score{position:absolute;top:max(18px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  display:flex;gap:6px;align-items:center;pointer-events:none;font-weight:700;font-size:26px;color:var(--blue)}
+#score i{width:min(16px,2.6vw);height:min(16px,2.6vw);border-radius:50%;border:2px solid var(--blue);display:block}
+#score i.on{background:var(--blue)}
+#menuBtn{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));
+  width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.75);padding:0;
+  display:grid;place-items:center;cursor:pointer;touch-action:none;color:var(--muted)}
+#menuBtn svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#menuBtn circle{fill:none;stroke-width:4}
+#menuBtn .track{stroke:var(--line)}
+#menuBtn .prog{stroke:var(--blue);stroke-dasharray:150.8;stroke-dashoffset:150.8;transition:stroke-dashoffset .15s}
+#menuBtn.holding .prog{stroke-dashoffset:0;transition:stroke-dashoffset .8s linear}
+#menuBtn span{font-size:24px;line-height:1}
+#holdTip{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 62px);right:max(10px,env(safe-area-inset-right));
+  background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:15px;color:var(--muted);
+  opacity:0;transition:opacity .2s;pointer-events:none}
+#holdTip.show{opacity:1}
+#done{position:absolute;inset:0;display:none;place-items:center;background:rgba(251,245,230,.82);padding:16px}
+#done.show{display:grid}
+#done .box{background:#fff;border-radius:24px;padding:28px 28px 24px;text-align:center;
+  box-shadow:0 12px 40px rgba(0,0,0,.14);width:min(100%,440px)}
+#done .trophy{font-size:56px;line-height:1}
+#done h2{font-size:32px;margin:8px 0 10px}
+#done p{font-size:20px;line-height:1.5;margin:0 0 20px;color:var(--muted)}
+#done .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<main id="menu">
+  <h1>Ball to Basket</h1>
+  <p class="lede">A game for practicing looking and reaching to the left. Move the blue ball across the screen, from right to left, into the red basket.</p>
+  <div class="startrow">
+    <button class="big" id="startBtn" type="button">Start</button>
+    <button class="ghost" id="fsBtn" type="button" hidden>Full screen</button>
+  </div>
+
+  <section class="card">
+    <h2>Settings</h2>
+    <div id="settings"></div>
+    <button class="ghost small" id="resetBtn" type="button">Reset settings</button>
+  </section>
+
+  <section class="card">
+    <h2>Progress</h2>
+    <div id="history"></div>
+  </section>
+
+  <section class="card tips">
+    <h2>Tips</h2>
+    <ul>
+      <li>Sit straight in front of the iPad and hold it sideways (landscape), so the screen's middle lines up with the middle of the body.</li>
+      <li>Start easy: basket flashing, hints on, basket in the middle. As it gets easier, shorten the flashing, then turn it off, then let the basket change height.</li>
+      <li>If the left hand can move, take turns using it. Moving the left arm on the left side can help draw attention to that side.</li>
+      <li>Short, frequent sessions (5–10 minutes) work better than long ones. Stop before fatigue sets in.</li>
+      <li>The flashing is a slow, gentle pulse (about once a second), not a fast strobe.</li>
+      <li>During a game, hold the ☰ button in the top corner to come back here. A quick tap does nothing, so stray taps won't end the game.</li>
+      <li>To hide Safari's address bar: tap Share, then “Add to Home Screen”, and open the game from the new icon.</li>
+    </ul>
+  </section>
+</main>
+
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div id="score" aria-live="polite"></div>
+  <button id="menuBtn" type="button" aria-label="Hold for menu">
+    <svg viewBox="0 0 54 54" aria-hidden="true"><circle class="track" cx="27" cy="27" r="24"/><circle class="prog" cx="27" cy="27" r="24"/></svg>
+    <span aria-hidden="true">☰</span>
+  </button>
+  <div id="holdTip">Keep holding for the menu</div>
+  <div id="done">
+    <div class="box">
+      <div class="trophy" aria-hidden="true">⭐</div>
+      <h2>Well done!</h2>
+      <p id="doneText"></p>
+      <div class="row">
+        <button class="big" id="againBtn" type="button">Play again</button>
+        <button class="ghost" id="doneMenuBtn" type="button">Menu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Storage ---------- */
+const NS = 'ballBasket.v1.';
+function load(k, d){ try{ const v = localStorage.getItem(NS + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(NS + k, JSON.stringify(v)); }catch(e){} }
+
+/* ---------- Settings ---------- */
+const DEFAULTS = { mode:'push', speed:'slow', goal:10, flash:6, hint:10, basketPos:'middle',
+  ballStart:'far', ballSize:'big', basketSize:'big', anchor:true, sound:true, leftChime:false };
+const S = Object.assign({}, DEFAULTS, load('settings', {}));
+
+const OPTIONS = [
+  { key:'mode', label:'How the ball moves', opts:[['push','Push the ball'],['follow','Follow the ball']],
+    help:() => S.mode === 'push'
+      ? 'Drag the ball (or flick it) to the left, into the basket.'
+      : 'The ball rolls to the basket by itself, but only while a finger stays on it. This practices smooth eye movements to the left.' },
+  { key:'speed', label:'Rolling speed', opts:[['slow','Slow'],['medium','Medium'],['fast','Fast']],
+    showIf:() => S.mode === 'follow' },
+  { key:'goal', label:'Balls per game', opts:[[5,'5'],[10,'10'],[20,'20'],[0,'No limit']] },
+  { key:'flash', label:'Basket flashes for', opts:[[0,'Off'],[3,'3 seconds'],[6,'6 seconds'],[-1,'Until the ball is in']],
+    help:'The basket glows and pulses to draw the eye to the left. As it gets easier, shorten this, then turn it off.' },
+  { key:'hint', label:'Show a hint when stuck for', opts:[[0,'No hints'],[5,'5 seconds'],[10,'10 seconds'],[20,'20 seconds']],
+    help:'If the ball sits still this long, the basket flashes again and a faint ball shows the way to it.' },
+  { key:'basketPos', label:'Basket height', opts:[['middle','Always in the middle'],['random','Changes each time']] },
+  { key:'ballStart', label:'Ball starts', opts:[['far','At the far right'],['random','Anywhere on the right']],
+    help:() => S.ballStart === 'far' ? 'Every ball starts at the far right, so the eyes travel across the whole screen.' : '' },
+  { key:'ballSize', label:'Ball size', opts:[['big','Big'],['medium','Medium'],['small','Small']] },
+  { key:'basketSize', label:'Basket size', opts:[['big','Big'],['medium','Medium'],['small','Small']] },
+  { key:'anchor', label:'Red line down the left edge', opts:[[true,'On'],[false,'Off']],
+    help:'A red stripe marks the left edge of the screen, as a reminder of how far left to look.' },
+  { key:'sound', label:'Sounds', opts:[[true,'On'],[false,'Off']] },
+  { key:'leftChime', label:'Basket chime plays from', opts:[[false,'Both sides'],[true,'Left side only']],
+    showIf:() => S.sound,
+    help:'With headphones, “Left side only” plays the chime in the left ear, to pull attention to the left.' },
+];
+for (const o of OPTIONS) if (!o.opts.some(([v]) => v === S[o.key])) S[o.key] = DEFAULTS[o.key];
+
+const $ = (s) => document.querySelector(s);
+
+function renderSettings(){
+  const box = $('#settings');
+  box.innerHTML = '';
+  for (const o of OPTIONS){
+    if (o.showIf && !o.showIf()) continue;
+    const wrap = document.createElement('div'); wrap.className = 'set';
+    const lbl = document.createElement('div'); lbl.className = 'lbl'; lbl.textContent = o.label;
+    const seg = document.createElement('div'); seg.className = 'seg';
+    seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', o.label);
+    for (const [v, t] of o.opts){
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = t;
+      b.setAttribute('aria-pressed', String(S[o.key] === v));
+      b.addEventListener('click', () => { S[o.key] = v; save('settings', S); renderSettings(); });
+      seg.appendChild(b);
+    }
+    wrap.append(lbl, seg);
+    const h = typeof o.help === 'function' ? o.help() : o.help;
+    if (h){ const p = document.createElement('p'); p.className = 'help'; p.textContent = h; wrap.appendChild(p); }
+    box.appendChild(wrap);
+  }
+}
+$('#resetBtn').addEventListener('click', () => { Object.assign(S, DEFAULTS); save('settings', S); renderSettings(); });
+
+/* ---------- Progress history ---------- */
+function flashLabel(f){ return f === 0 ? 'Off' : f < 0 ? 'Always' : f + ' s'; }
+function renderHistory(){
+  const box = $('#history');
+  const h = load('history', []);
+  if (!h.length){
+    box.innerHTML = '<p class="empty">No games yet. Each game is listed here, so you can see progress over days and weeks. A shorter average time, and fewer hints, are good signs.</p>';
+    return;
+  }
+  const rows = h.slice(-15).reverse().map((r) => {
+    const d = new Date(r.d).toLocaleString(undefined, { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
+    const game = r.mode === 'follow' ? 'Follow · ' + r.speed : 'Push';
+    return `<tr><td>${d}</td><td>${game}</td><td>${flashLabel(r.flash)}</td><td class="num">${r.n}</td><td class="num">${r.avg.toFixed(1)} s</td><td class="num">${r.hints}</td></tr>`;
+  }).join('');
+  box.innerHTML = `<div class="tablewrap"><table><thead><tr><th>When</th><th>Game</th><th>Flash</th><th class="num">Balls</th><th class="num">Avg time</th><th class="num">Hints</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <button class="ghost small" id="clearHist" type="button">Clear history</button>`;
+  $('#clearHist').addEventListener('click', () => {
+    if (confirm('Clear all saved game history?')){ save('history', []); renderHistory(); }
+  });
+}
+
+/* ---------- Sound ---------- */
+let AC = null;
+function audio(){
+  if (!S.sound) return null;
+  if (!AC){
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    try{ AC = new C(); }catch(e){ return null; }
+  }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(freq, t0, dur, type, gain, pan){
+  const ac = audio(); if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g);
+  let out = g;
+  if (pan && ac.createStereoPanner){ const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
+  out.connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function chime(){
+  const ac = audio(); if (!ac) return;
+  const t = ac.currentTime + 0.02, pan = S.leftChime ? -1 : 0;
+  tone(1318.5, t, 0.9, 'sine', 0.2, pan);
+  tone(1760, t + 0.16, 1.1, 'sine', 0.16, pan);
+}
+function yay(){
+  const ac = audio(); if (!ac) return;
+  const t = ac.currentTime + 0.02;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, t + i * 0.09, 0.4, 'triangle', 0.22, 0));
+}
+function unlockAudio(){
+  const ac = audio(); if (!ac) return;
+  tone(440, ac.currentTime, 0.02, 'sine', 0.0002, 0);   // inaudible: lets iPad play later sounds
+}
+
+/* ---------- Screen helpers ---------- */
+let wakeLock = null;
+async function wake(on){
+  try{
+    if (on && 'wakeLock' in navigator && !wakeLock){
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && G) wake(true); });
+
+const root = document.documentElement;
+const fsBtn = $('#fsBtn');
+if (root.requestFullscreen || root.webkitRequestFullscreen){
+  fsBtn.hidden = false;
+  fsBtn.addEventListener('click', () => {
+    const on = document.fullscreenElement || document.webkitFullscreenElement;
+    try{
+      if (on) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+    }catch(e){}
+  });
+}
+
+/* ---------- Game ---------- */
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const HUD = 76;                 // room at the top for the score and menu button
+const RED = [227,18,27], RED_HI = [255,48,44], RED_DK = [140,6,14], RED_DK_HI = [205,22,32];
+let W = 0, H = 0, G = null, running = false, lastT = 0, activeId = null;
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const easeInOut = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const easeOutBack = (t) => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a == null ? 1 : a})`;
+const U = () => Math.min(W, H);
+
+function ballRadius(){ return Math.max(22, U() * ({ big:0.075, medium:0.056, small:0.04 })[S.ballSize]); }
+function speedPx(){ return W * ({ slow:0.07, medium:0.12, fast:0.2 })[S.speed]; }
+function grabPad(r){ return Math.max(26, r * 0.6); }
+
+function basketGeo(){
+  const w = Math.max(110, U() * ({ big:0.34, medium:0.26, small:0.19 })[S.basketSize]);
+  const bodyH = w * 0.62, handleH = w * 0.42, rimRy = w * 0.1;
+  const cx = (S.anchor ? 30 : 18) + w / 2;
+  const minRim = HUD + handleH + 6, maxRim = H - bodyH - 18;
+  const rimY = maxRim > minRim ? minRim + (maxRim - minRim) * G.basket.yf : (minRim + maxRim) / 2;
+  return { cx, rimY, w, bodyH, handleH, rimRy,
+    left: cx - w / 2, right: cx + w / 2, top: rimY - handleH, bottom: rimY + bodyH };
+}
+
+function resize(){
+  const oW = W, oH = H;
+  W = window.innerWidth; H = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (G && G.ball && oW && oH && (oW !== W || oH !== H)){
+    const b = G.ball;
+    b.x = clamp(b.x * W / oW, b.r, W - b.r); b.y = clamp(b.y * H / oH, b.r, H - b.r);
+    b.lx = b.x; b.ly = b.y; b.r = ballRadius(); b.trail = [];
+  }
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+
+function updateScore(){
+  const el = $('#score'), goal = S.goal;
+  if (goal > 0 && goal <= 20){
+    el.innerHTML = '';
+    for (let i = 0; i < goal; i++){ const d = document.createElement('i'); if (i < G.score) d.className = 'on'; el.appendChild(d); }
+  } else el.textContent = G.score ? String(G.score) : '';
+}
+
+function newGame(){
+  G = { score:0, results:[], basket:{ yf:0.5 }, phase:'play', parts:[], firstTouch:false, saved:false,
+        bounceT:-1e9, flashT0:0, flashUntil:0, hintT0:0, hintUntil:0, drag:null, finger:null, following:false };
+  $('#done').classList.remove('show');
+  updateScore();
+  spawn(performance.now());
+}
+
+function spawn(now){
+  if (S.basketPos === 'random'){
+    const prev = G.basket.yf; let y = Math.random();
+    for (let i = 0; i < 12 && Math.abs(y - prev) < 0.3; i++) y = Math.random();
+    G.basket.yf = y;
+  } else G.basket.yf = 0.5;
+  const r = ballRadius(), g = basketGeo();
+  const xMax = W - r - 44;
+  let x = xMax;
+  if (S.ballStart === 'random'){
+    const xMin = Math.min(xMax, Math.max(W * 0.55, g.right + r * 3));
+    x = xMin + Math.random() * (xMax - xMin);
+  }
+  const yMin = HUD + r, yMax = H - r - 20;
+  const y = yMin + Math.random() * Math.max(0, yMax - yMin);
+  G.ball = { x, y, lx:x, ly:y, vx:0, vy:0, r, appear:now, cap:null, trail:[] };
+  G.spawnT = now; G.lastProgress = now; G.hinted = false;
+  G.hintUntil = 0; G.drag = null; G.finger = null; G.following = false; activeId = null;
+  G.flashT0 = now;
+  G.flashUntil = S.flash === 0 ? 0 : S.flash < 0 ? Infinity : now + S.flash * 1000;
+  if (S.flash !== 0) chime();
+}
+
+function inBasket(b, g){
+  return b.x <= g.right + b.r * 0.5 && b.y >= g.top - b.r * 0.5 && b.y <= g.bottom + b.r * 0.5;
+}
+
+function capture(now){
+  const b = G.ball;
+  b.cap = { t0:now, x0:b.x, y0:b.y, burst:false };
+  b.vx = b.vy = 0; b.trail = [];
+  G.drag = null; G.finger = null; G.following = false; activeId = null;
+  G.flashUntil = 0; G.hintUntil = 0;
+  G.score++;
+  G.results.push({ t:(now - G.spawnT) / 1000, h:G.hinted });
+  updateScore();
+  yay();
+}
+
+function hint(now){
+  G.hintT0 = now; G.hintUntil = now + 3000; G.hinted = true; G.lastProgress = now;
+  if (now >= G.flashUntil) G.flashT0 = now;
+  G.flashUntil = Math.max(G.flashUntil, now + 3200);
+  chime();
+}
+
+function burst(){
+  const g = basketGeo(), cols = ['#ffc400','#1f5fd1','#17a34a','#ff7a00','#e3121b'];
+  for (let i = 0; i < 24; i++){
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 0.95;
+    const sp = U() * (0.55 + Math.random() * 0.7);
+    G.parts.push({ x:g.cx, y:g.rimY, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, life:1.2 + Math.random() * 0.4, max:1.6,
+      color:cols[i % cols.length], size:U() * (0.018 + Math.random() * 0.014), rot:Math.random() * 6, vr:(Math.random() - 0.5) * 10 });
+  }
+}
+
+function finish(){
+  G.phase = 'done';
+  saveHistory();
+  const ts = G.results.map((r) => r.t), avg = ts.reduce((a, b) => a + b, 0) / ts.length;
+  const hints = G.results.filter((r) => r.h).length;
+  $('#doneText').innerHTML = `${ts.length} balls in the basket<br>About ${avg.toFixed(1)} seconds each` +
+    (hints ? `<br>Hints: ${hints}` : '');
+  $('#done').classList.add('show');
+}
+
+function saveHistory(){
+  if (!G || G.saved || !G.results.length) return;
+  G.saved = true;
+  const ts = G.results.map((r) => r.t), avg = ts.reduce((a, b) => a + b, 0) / ts.length;
+  const h = load('history', []);
+  h.push({ d:Date.now(), mode:S.mode, speed:S.speed, flash:S.flash, n:ts.length,
+           avg:Math.round(avg * 10) / 10, hints:G.results.filter((r) => r.h).length });
+  while (h.length > 300) h.shift();
+  save('history', h);
+}
+
+/* ---------- Update ---------- */
+function update(now, dt){
+  const b = G.ball;
+  if (b && G.phase === 'play'){
+    if (b.cap){
+      const el = now - b.cap.t0;
+      if (!b.cap.burst && el > 500){ b.cap.burst = true; burst(); G.bounceT = now; }
+      if (el > 1200){ if (S.goal > 0 && G.score >= S.goal) finish(); else spawn(now); }
+    } else {
+      if (S.mode === 'push'){
+        if (!G.drag && (b.vx || b.vy)){
+          b.x += b.vx * dt; b.y += b.vy * dt;
+          const f = Math.exp(-1.6 * dt); b.vx *= f; b.vy *= f;
+          if (b.x < b.r){ b.x = b.r; b.vx = -b.vx * 0.55; }
+          if (b.x > W - b.r){ b.x = W - b.r; b.vx = -b.vx * 0.55; }
+          if (b.y < b.r){ b.y = b.r; b.vy = -b.vy * 0.55; }
+          if (b.y > H - b.r){ b.y = H - b.r; b.vy = -b.vy * 0.55; }
+          if (Math.hypot(b.vx, b.vy) < 10){ b.vx = 0; b.vy = 0; }
+        }
+      } else {
+        const f = G.finger;
+        G.following = !!f && Math.hypot(f.x - b.x, f.y - b.y) <= b.r * 2 + 30;
+        if (G.following){
+          const g = basketGeo(), tx = g.cx, ty = g.rimY + g.bodyH * 0.3;
+          const dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy);
+          if (d > 1){ const st = Math.min(d, speedPx() * dt); b.x += dx / d * st; b.y += dy / d * st; }
+        }
+      }
+      if (Math.hypot(b.x - b.lx, b.y - b.ly) > 0.3){ G.lastProgress = now; b.trail.push({ x:b.x, y:b.y, t:now }); }
+      b.lx = b.x; b.ly = b.y;
+      while (b.trail.length && now - b.trail[0].t > 320) b.trail.shift();
+      if (inBasket(b, basketGeo())) capture(now);
+      else if (S.hint > 0 && now - G.lastProgress > S.hint * 1000 && now > G.hintUntil) hint(now);
+    }
+  }
+  G.parts = G.parts.filter((p) => (p.life -= dt) > 0);
+  for (const p of G.parts){ p.vy += 1100 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; }
+}
+
+/* ---------- Drawing ---------- */
+function drawBall(x, y, r, alpha){
+  ctx.save();
+  ctx.globalAlpha *= (alpha == null ? 1 : alpha);
+  ctx.fillStyle = 'rgba(0,0,0,0.13)';
+  ctx.beginPath(); ctx.ellipse(x + r * 0.12, y + r * 0.92, r * 0.85, r * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+  const grd = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r);
+  grd.addColorStop(0, '#9cc0ff'); grd.addColorStop(0.35, '#2f6fe0'); grd.addColorStop(1, '#123e99');
+  ctx.fillStyle = grd;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawBasket(g, p, s, inside){
+  const red = mix(RED, RED_HI, p), dark = mix(RED_DK, RED_DK_HI, p);
+  const lw = Math.max(4, g.w * 0.055);
+  const bw = g.w / 2, tw = g.w * 0.36, top = g.rimY, bot = g.rimY + g.bodyH, rad = g.w * 0.07;
+  ctx.save();
+  const ox = g.cx, oy = g.rimY + g.bodyH * 0.5;
+  ctx.translate(ox, oy); ctx.scale(s, s); ctx.translate(-ox, -oy);
+  // handle (behind)
+  ctx.lineCap = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = rgba(dark);
+  ctx.beginPath(); ctx.ellipse(g.cx, top, g.w * 0.38, g.handleH, 0, Math.PI, Math.PI * 2); ctx.stroke();
+  // opening
+  ctx.fillStyle = '#5a090e';
+  ctx.beginPath(); ctx.ellipse(g.cx, top, bw, g.rimRy, 0, 0, Math.PI * 2); ctx.fill();
+  if (inside) inside();
+  // body, its top edge following the front of the rim
+  const bodyPath = () => {
+    ctx.beginPath();
+    ctx.ellipse(g.cx, top, bw, g.rimRy, 0, 0, Math.PI, false);
+    ctx.lineTo(g.cx - tw, bot - rad); ctx.quadraticCurveTo(g.cx - tw, bot, g.cx - tw + rad, bot);
+    ctx.lineTo(g.cx + tw - rad, bot); ctx.quadraticCurveTo(g.cx + tw, bot, g.cx + tw, bot - rad);
+    ctx.closePath();
+  };
+  bodyPath();
+  ctx.fillStyle = rgba(red); ctx.fill();
+  ctx.save(); ctx.clip();
+  ctx.strokeStyle = rgba(dark, 0.5); ctx.lineWidth = Math.max(2, g.w * 0.022);
+  for (let i = 1; i < 5; i++){ const y = top + g.rimRy + (g.bodyH - g.rimRy) * i / 5; ctx.beginPath(); ctx.moveTo(g.cx - bw, y); ctx.lineTo(g.cx + bw, y); ctx.stroke(); }
+  for (let i = -4; i <= 4; i++){ ctx.beginPath(); ctx.moveTo(g.cx + bw * i / 4.6, top); ctx.lineTo(g.cx + tw * i / 4.6, bot); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(255,255,255,0.13)'; ctx.fillRect(g.cx - bw, top, g.w * 0.2, g.bodyH);
+  ctx.restore();
+  bodyPath(); ctx.lineJoin = 'round'; ctx.lineWidth = lw * 0.5; ctx.strokeStyle = rgba(dark); ctx.stroke();
+  // rim
+  ctx.lineWidth = lw * 0.6;
+  ctx.beginPath(); ctx.ellipse(g.cx, top, bw, g.rimRy, 0, Math.PI, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = lw * 1.15;
+  ctx.beginPath(); ctx.ellipse(g.cx, top, bw, g.rimRy, 0, 0, Math.PI); ctx.stroke();
+  ctx.restore();
+}
+
+function capturedPos(now, g, b){
+  const el = now - b.cap.t0, hx = g.cx, hy = g.rimY - b.r * 0.9;
+  if (el < 220){ const k = easeInOut(el / 220); return { x:b.cap.x0 + (hx - b.cap.x0) * k, y:b.cap.y0 + (hy - b.cap.y0) * k, s:1, front:true }; }
+  if (el < 540){ const k = (el - 220) / 320; return { x:hx, y:hy + (g.rimY + b.r * 1.5 - hy) * k * k, s:1 - 0.2 * k, front:false }; }
+  return null;
+}
+
+function star(x, y, r, rot){
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++){ const a = rot + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath();
+}
+
+function drawHint(now, g, b){
+  const a = Math.max(0, Math.min(1, (now - G.hintT0) / 250, (G.hintUntil - now) / 350));
+  const ex = g.right + 10, ey = g.rimY + g.bodyH * 0.35;
+  const dx = ex - b.x, dy = ey - b.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+  ctx.save(); ctx.globalAlpha = a;
+  if (d > b.r + 40){
+    ctx.setLineDash([16, 14]); ctx.lineDashOffset = -now / 18; ctx.lineCap = 'round';
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(31,95,209,0.5)';
+    ctx.beginPath(); ctx.moveTo(b.x + ux * (b.r + 10), b.y + uy * (b.r + 10)); ctx.lineTo(ex - ux * 20, ey - uy * 20); ctx.stroke();
+    ctx.setLineDash([]);
+    const ang = Math.atan2(dy, dx), L = 28;
+    ctx.fillStyle = 'rgba(31,95,209,0.7)';
+    ctx.beginPath(); ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - Math.cos(ang - 0.5) * L, ey - Math.sin(ang - 0.5) * L);
+    ctx.lineTo(ex - Math.cos(ang + 0.5) * L, ey - Math.sin(ang + 0.5) * L);
+    ctx.closePath(); ctx.fill();
+  }
+  const k = ((now - G.hintT0) % 1500) / 1500, e = easeInOut(Math.min(1, k * 1.15));
+  drawBall(b.x + (g.cx + g.w * 0.1 - b.x) * e, b.y + (ey - b.y) * e, b.r * 0.85, 0.4 * (1 - Math.pow(k, 4)));
+  ctx.restore();
+}
+
+function draw(now){
+  ctx.clearRect(0, 0, W, H);
+  const g = basketGeo(), b = G.ball;
+  if (S.anchor){ ctx.fillStyle = '#e3121b'; ctx.fillRect(6, 0, 9, H); }
+
+  const flashing = G.phase === 'play' && b && !b.cap && now < G.flashUntil;
+  const p = flashing ? 0.5 - 0.5 * Math.cos((now - G.flashT0) / 1000 * Math.PI * 2 * 1.1) : 0;
+  const hcx = g.cx, hcy = g.rimY + g.bodyH * 0.25;
+  if (flashing){
+    const R = g.w * 1.1;
+    const grd = ctx.createRadialGradient(hcx, hcy, g.w * 0.15, hcx, hcy, R);
+    grd.addColorStop(0, `rgba(255,210,0,${0.35 + 0.5 * p})`);
+    grd.addColorStop(0.6, `rgba(255,210,0,${0.15 + 0.25 * p})`);
+    grd.addColorStop(1, 'rgba(255,210,0,0)');
+    ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(hcx, hcy, R, 0, Math.PI * 2); ctx.fill();
+    const k = ((now - G.flashT0) % 1600) / 1600;
+    ctx.strokeStyle = `rgba(227,18,27,${0.7 * (1 - k)})`; ctx.lineWidth = 8 * (1 - k) + 1;
+    ctx.beginPath(); ctx.arc(hcx, hcy, g.w * (0.6 + 0.75 * k), 0, Math.PI * 2); ctx.stroke();
+  }
+
+  if (b && !b.cap && now < G.hintUntil) drawHint(now, g, b);
+
+  let s = 1 + 0.05 * p;
+  const bt = (now - G.bounceT) / 1000;
+  if (bt >= 0 && bt < 0.8) s += 0.14 * Math.sin(bt * Math.PI * 3.2) * Math.exp(-bt * 5);
+  const cp = b && b.cap ? capturedPos(now, g, b) : null;
+  drawBasket(g, p, s, cp && !cp.front ? () => drawBall(cp.x, cp.y, b.r * cp.s) : null);
+  if (cp && cp.front) drawBall(cp.x, cp.y, b.r);
+
+  if (b && !b.cap){
+    for (const t of b.trail){
+      const k = 1 - (now - t.t) / 320;
+      ctx.fillStyle = `rgba(47,111,224,${0.16 * k})`;
+      ctx.beginPath(); ctx.arc(t.x, t.y, b.r * (0.5 + 0.45 * k), 0, Math.PI * 2); ctx.fill();
+    }
+    const held = !!G.drag || G.following;
+    const idle = !held && !b.vx && !b.vy && now - G.lastProgress > 1200;
+    if (idle){
+      const k = ((now - G.lastProgress) % 1400) / 1400;
+      ctx.strokeStyle = `rgba(31,95,209,${0.55 * (1 - k)})`; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (1.1 + 0.45 * k), 0, Math.PI * 2); ctx.stroke();
+    }
+    const sc = easeOutBack(clamp((now - b.appear) / 380, 0, 1));
+    drawBall(b.x, b.y, b.r * Math.max(0.01, sc));
+    if (held){
+      ctx.lineWidth = 5; ctx.strokeStyle = '#fff';
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(31,95,209,0.6)';
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 9, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  for (const q of G.parts){
+    ctx.save(); ctx.globalAlpha = clamp(q.life / 0.6, 0, 1); ctx.fillStyle = q.color;
+    star(q.x, q.y, q.size, q.rot); ctx.fill(); ctx.restore();
+  }
+
+  if (G.phase === 'play' && G.score === 0 && !G.firstTouch){
+    const txt = S.mode === 'push' ? 'Push the blue ball into the red basket' : 'Put a finger on the blue ball';
+    const fs = Math.round(clamp(U() * 0.034, 18, 30));
+    ctx.font = `700 ${fs}px "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(txt).width, y = HUD + fs * 0.4;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(W / 2 - tw / 2 - 16, y - fs * 0.85, tw + 32, fs * 1.7, 12); else ctx.rect(W / 2 - tw / 2 - 16, y - fs * 0.85, tw + 32, fs * 1.7);
+    ctx.fill();
+    ctx.fillStyle = '#1d1a14'; ctx.fillText(txt, W / 2, y + 1);
+  }
+}
+
+function loop(){
+  if (!running) return;
+  requestAnimationFrame(loop);
+  const now = performance.now(), dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
+  lastT = now;
+  if (!G) return;
+  update(now, dt);
+  draw(now);
+}
+
+/* ---------- Touch ---------- */
+function pt(e){ const r = cv.getBoundingClientRect(); return { x:e.clientX - r.left, y:e.clientY - r.top }; }
+cv.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (!G || G.phase !== 'play' || !G.ball || G.ball.cap || activeId !== null) return;
+  const p = pt(e), b = G.ball;
+  if (Math.hypot(p.x - b.x, p.y - b.y) > b.r + grabPad(b.r)) return;
+  activeId = e.pointerId;
+  try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  const now = performance.now();
+  G.firstTouch = true; G.lastProgress = now;
+  if (G.hintUntil > now) G.hintUntil = Math.min(G.hintUntil, now + 350);
+  if (S.mode === 'push'){ G.drag = { dx:b.x - p.x, dy:b.y - p.y, hist:[{ x:p.x, y:p.y, t:now }] }; b.vx = b.vy = 0; }
+  else G.finger = { x:p.x, y:p.y };
+});
+cv.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== activeId || !G || !G.ball || G.ball.cap) return;
+  const p = pt(e), b = G.ball;
+  if (G.drag){
+    b.x = clamp(p.x + G.drag.dx, b.r, W - b.r); b.y = clamp(p.y + G.drag.dy, b.r, H - b.r);
+    const t = performance.now(), h = G.drag.hist;
+    h.push({ x:p.x, y:p.y, t });
+    while (h.length > 2 && t - h[0].t > 120) h.shift();
+  } else if (G.finger){ G.finger.x = p.x; G.finger.y = p.y; }
+});
+function release(e){
+  if (e.pointerId !== activeId) return;
+  activeId = null;
+  if (!G || !G.ball) return;
+  if (G.drag){
+    const h = G.drag.hist, t = performance.now();
+    if (h.length >= 2){
+      const a = h[0], z = h[h.length - 1], dt = (z.t - a.t) / 1000;
+      if (dt > 0.01 && t - z.t < 90){
+        let vx = (z.x - a.x) / dt, vy = (z.y - a.y) / dt;
+        const sp = Math.hypot(vx, vy), max = U() * 3;
+        if (sp > max){ vx *= max / sp; vy *= max / sp; }
+        if (sp > 60){ G.ball.vx = vx; G.ball.vy = vy; }
+      }
+    }
+    G.drag = null;
+  }
+  G.finger = null; G.following = false;
+}
+cv.addEventListener('pointerup', release);
+cv.addEventListener('pointercancel', release);
+cv.addEventListener('touchstart', (e) => e.preventDefault(), { passive:false });
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+/* ---------- Menu button: hold to open ---------- */
+const mb = $('#menuBtn'), tip = $('#holdTip');
+let holdTimer = null, tipTimer = null;
+mb.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  mb.classList.add('holding');
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => { holdTimer = null; mb.classList.remove('holding'); toMenu(); }, 800);
+});
+function cancelHold(){
+  if (!holdTimer) return;
+  clearTimeout(holdTimer); holdTimer = null; mb.classList.remove('holding');
+  tip.classList.add('show'); clearTimeout(tipTimer); tipTimer = setTimeout(() => tip.classList.remove('show'), 1600);
+}
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => mb.addEventListener(ev, cancelHold));
+mb.addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* ---------- Screens ---------- */
+function startGame(){
+  unlockAudio();
+  document.body.classList.add('playing');
+  resize();
+  newGame();
+  wake(true);
+  if (!running){ running = true; lastT = 0; requestAnimationFrame(loop); }
+}
+function toMenu(){
+  if (G) saveHistory();
+  G = null; running = false; activeId = null;
+  $('#done').classList.remove('show');
+  document.body.classList.remove('playing');
+  wake(false);
+  renderSettings(); renderHistory();
+}
+$('#startBtn').addEventListener('click', startGame);
+$('#againBtn').addEventListener('click', () => { unlockAudio(); newGame(); });
+$('#doneMenuBtn').addEventListener('click', toMenu);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && G) toMenu(); });
+
+renderSettings();
+renderHistory();
+})();
+</script>
+</body>
+</html>
