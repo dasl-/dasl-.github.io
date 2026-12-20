@@ -79,7 +79,7 @@ kbd{font:inherit;font-size:.88em;padding:0 7px;border:1px solid var(--ui-line);b
 #reader[data-theme="yellow"]{--bg:#000000;--fg:#ffe94a;--band:#36330c;--guide:#ffffff;--chrome:rgba(255,255,255,.13);--chrome-fg:#ffe94a;--ink:#000}
 @media (min-width:900px){ body.panel-open #reader{right:400px} }
 
-#stage{position:absolute;inset:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer;font-family:var(--ff);font-size:var(--fs);letter-spacing:var(--ls)}
+#stage{position:absolute;inset:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:var(--ff);font-size:var(--fs);letter-spacing:var(--ls)}
 #rows{position:absolute;inset:0}
 .row{position:absolute;top:0;left:0;height:var(--lh);line-height:var(--lh);white-space:nowrap;z-index:0}
 #reader[data-smooth="on"] .row{transition:transform .32s cubic-bezier(.25,.8,.35,1),opacity .32s ease}
@@ -198,7 +198,8 @@ select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--ui-l
     <section class="tips">
       <h2>How to use it</h2>
       <ul>
-        <li>Tap anywhere on the text, or press <kbd>Space</kbd> <kbd>→</kbd> <kbd>Enter</kbd>, to move forward. Swipe right or press <kbd>←</kbd> to go back. <kbd>↓</kbd> <kbd>↑</kbd> jump a whole line.</li>
+        <li>Press <b>Next</b>, or <kbd>Space</kbd> <kbd>→</kbd> <kbd>Enter</kbd>, to move forward. Press <b>Back</b> or <kbd>←</kbd> to go back. <kbd>↓</kbd> <kbd>↑</kbd> jump a whole line.</li>
+        <li>Touching the text does nothing, so you can rest a finger on the line or slide it along to keep your place.</li>
         <li>The Back and Next buttons sit at the bottom <b>right</b>, the side that is easiest to notice.</li>
         <li>A Bluetooth page-turner pedal or presentation clicker works too, because those send arrow or Page Down keys.</li>
         <li>While reading, open <b>Settings</b> to try the presets. Changes apply immediately.</li>
@@ -2268,7 +2269,7 @@ const DEFAULTS = {
   fontSize: 44, maxChars: 30, lineHeight: 1.9, wordGap: 0.5, letterSpacing: 0.03,
   fontFamily: 'atkinson', theme: 'cream', position: 'center', paraGap: true,
   // screen
-  smoothScroll: true, showButtons: true, showProgress: true,
+  smoothScroll: true, showProgress: true,
 };
 
 const G = (context, advance, other, past, fut, wordStyle, lineStyle, marker, marginLine, firstWord, newLineCue) =>
@@ -2276,7 +2277,7 @@ const G = (context, advance, other, past, fut, wordStyle, lineStyle, marker, mar
 const PRESETS = [
   { name: 'Word by word',        desc: 'Current word highlighted, other lines faded; sweep back to the start', v: G('1-3', 'word', 'faded', 'normal', 'normal', 'highlight', 'underline', 'both', false, false, 'sweep') },
   { name: 'Reveal as you go',    desc: 'Words appear left to right, so there is nothing to skip to', v: G('1-3', 'word', 'faint', 'normal', 'hidden', 'highlight', 'underline', 'both', false, false, 'sweep') },
-  { name: 'One line at a time',  desc: 'A whole line, shaded; tap for the next line', v: G('0-0', 'line', 'faded', 'normal', 'normal', 'highlight', 'band', 'both', false, true, 'sweep') },
+  { name: 'One line at a time',  desc: 'A whole line, shaded; Next shows the next line', v: G('0-0', 'line', 'faded', 'normal', 'normal', 'highlight', 'band', 'both', false, true, 'sweep') },
   { name: 'Page with margin line', desc: 'Like the paper method: a colored line down the left margin', v: G('2-8', 'line', 'normal', 'normal', 'normal', 'highlight', 'underline', 'arrow', true, true, 'flash') },
 ];
 
@@ -2286,7 +2287,7 @@ const multiLine = (s) => s.context !== '0-0';
 const CONTROLS = [
   { section: 'What to show' },
   { key: 'context', label: 'How much text at once', type: 'seg', options: [['0-0', '1 line'], ['1-1', '3 lines'], ['1-3', '5 lines'], ['2-8', 'Page']] },
-  { key: 'advance', label: 'Each tap moves forward', type: 'seg', options: [['word', 'One word'], ['line', 'One line']] },
+  { key: 'advance', label: 'Each press of Next moves forward', type: 'seg', options: [['word', 'One word'], ['line', 'One line']] },
   { key: 'smoothScroll', label: 'Glide smoothly to the next line', type: 'toggle',
     help: 'Turn off if the movement is distracting; lines will then jump into place.' },
   { key: 'otherLines', label: 'Lines above and below', type: 'seg', options: [['normal', 'Normal'], ['faded', 'Faded'], ['faint', 'Very faded']], showIf: multiLine },
@@ -2326,7 +2327,6 @@ const CONTROLS = [
     help: 'A paragraph (or verse) starts wherever the original text has a blank line.' },
 
   { section: 'Screen' },
-  { key: 'showButtons', label: 'Show Back and Next buttons', type: 'toggle' },
   { key: 'showProgress', label: 'Show progress', type: 'toggle' },
 ];
 
@@ -2487,7 +2487,7 @@ function layout() {
     barX: textLeft - gapM - barW,
     arrowX: textLeft - gapM - barW - Math.round(gapM * 0.6) - arrowW,
     padTop: short ? 52 : 68,
-    padBottom: s.showButtons ? (short ? 92 : 112) : 28,
+    padBottom: short ? 92 : 112,
     sweepW: Math.round(fs * 2.2),
     fitChars: fitChars(ww, gap, maxW),
   };
@@ -2797,20 +2797,12 @@ function chime() {
 }
 
 /* ------------------------------------------------------------------- input */
-let down = null;
+// Touching the text never moves the reader, so a finger can rest on or slide
+// along the line to keep the place. Only the Next/Back buttons and keys move it.
 stage.addEventListener('pointerdown', (e) => {
   if (e.button > 0) return;
   ensureAudio();
-  down = { x: e.clientX, y: e.clientY, id: e.pointerId };
-});
-stage.addEventListener('pointercancel', () => { down = null; });
-stage.addEventListener('pointerup', (e) => {
-  if (!down || e.pointerId !== down.id) return;
-  const dx = e.clientX - down.x, dy = e.clientY - down.y;
-  down = null;
-  if (!panel.hidden && window.innerWidth < 900) { closePanel(); return; }
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) { if (dx < 0) next(); else back(); return; }
-  if (Math.abs(dx) < 22 && Math.abs(dy) < 22) next();
+  if (!panel.hidden && window.innerWidth < 900) closePanel();
 });
 
 document.addEventListener('keydown', (e) => {
@@ -2892,7 +2884,6 @@ function applySettings() {
   st.setProperty('--mk', MK[s.markerColor][dark ? 'd' : 'l']);
   st.setProperty('--hl', HL[s.wordColor].bg);
   st.setProperty('--hls', HL[s.wordColor][dark ? 'd' : 'l']);
-  $('#navBtns').hidden = !s.showButtons;
   progressEl.hidden = !s.showProgress;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', THEME_BG[s.theme]);
@@ -2946,7 +2937,7 @@ function buildPanel() {
   panelBody.textContent = '';
   const pre = el('section', { class: 'psec' },
     el('h3', { text: 'Quick start' }),
-    el('p', { class: 'help', text: 'Try one preset at a time, over a few sessions, and watch which makes it easiest to start each line at its beginning. Then fine-tune below. Tap the text to try changes as you make them.' }));
+    el('p', { class: 'help', text: 'Try one preset at a time, over a few sessions, and watch which makes it easiest to start each line at its beginning. Then fine-tune below. Press Next to try changes as you make them.' }));
   const grid = el('div', { class: 'presets' });
   PRESETS.forEach((p, i) => grid.append(el('button', { class: 'preset', type: 'button', onclick: () => applyPreset(i) }, el('b', { text: p.name }), el('span', { text: p.desc }))));
   pre.lastChild.after(grid);
@@ -3026,8 +3017,9 @@ function buildPanel() {
   // Help + reset
   const keys = el('ul', { class: 'keys' });
   [
-    'Tap the text, Space, → or Enter: next',
-    'Swipe right, ← or Backspace: back',
+    'Next button, Space, → or Enter: next',
+    'Back button, ← or Backspace: back',
+    'Touching the text does nothing, so a finger can follow the line',
     '↓ / ↑: next line / start of this line (then previous line)',
     'Bluetooth page-turners and clickers work too',
     'Esc: close settings',
